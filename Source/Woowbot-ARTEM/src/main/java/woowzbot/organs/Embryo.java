@@ -19,9 +19,29 @@ public class Embryo {
 
             WB.Bot.awaitReady();
 
-            Memory.Audit.__Install();
+            WB.SQL.__Start();
+            Memory.Audit.__Start();
+
+            Runtime.getRuntime().addShutdownHook(new Thread(Embryo::LastBreath));
+
+            WB.Bot.awaitShutdown();
+
+            LastBreath();
         } catch (Exception e) {
             throw new Error("Произошла ошибка при рождении!", e);
+        }
+    }
+
+    private static boolean Died = false;
+    private static void LastBreath(){
+        try{
+            if(Died){ return; } Died = true;
+
+            WB.SQL.__Stop();
+
+            System.out.println("БОТ УМЕР(((((");
+        } catch (Exception e) {
+            throw new Error("Произошла ошибка при последнем дыхании!", e);
         }
     }
 }

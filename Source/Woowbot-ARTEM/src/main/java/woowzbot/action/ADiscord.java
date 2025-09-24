@@ -6,7 +6,11 @@ import woowzbot.Error;
 import woowzbot.WB;
 
 public class ADiscord {
+    /** ID сервера */
     public final long ServerID = 1339539221010055201L;
+
+    /** Максимальная длина сообщения */
+    public final int MaxMessageLength = 2000;
 
     /** Получить текстовой канал */
     public TextChannel ChannelText(long ID){
