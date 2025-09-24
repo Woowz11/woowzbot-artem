@@ -20,9 +20,7 @@ public class Ears {
                     Embryo.Kill();
                     break;
                 } else if (Input.startsWith("say ")) {
-                    String message = Input.substring(4);
-                    WB.Discord.ChannelText(1339940754013028455L)
-                            .sendMessage(message).queue();
+                    WB.Discord.ChannelText(1339940754013028455L).sendMessage(Input.substring(4)).queue();
                 } else {
                     System.out.println("Неизвестная команда: " + Input);
                 }

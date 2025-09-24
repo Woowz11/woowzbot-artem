@@ -12,7 +12,7 @@ import net.dv8tion.jda.api.hooks.ListenerAdapter;
 public class Senses extends ListenerAdapter {
     /** Сообщение отправлено */
     @Override public void onMessageReceived(MessageReceivedEvent EV){
-        Memory.Audit.MessagePrinted(EV.getMessage());
+        Memory.Audit.MessagePrinted(EV);
     }
 
     @Override public void onMessageUpdate(MessageUpdateEvent EV){
@@ -21,6 +21,6 @@ public class Senses extends ListenerAdapter {
 
     /** Сообщение было удалено */
     @Override public void onMessageDelete(MessageDeleteEvent EV){
-        Memory.Audit.MessageDeleted(EV.getMessageIdLong());
+        Memory.Audit.MessageDeleted(EV);
     }
 }

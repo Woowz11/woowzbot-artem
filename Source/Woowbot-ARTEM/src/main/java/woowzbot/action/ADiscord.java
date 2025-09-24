@@ -5,6 +5,8 @@ import net.dv8tion.jda.api.entities.channel.concrete.TextChannel;
 import woowzbot.Error;
 import woowzbot.WB;
 
+import java.util.function.Consumer;
+
 public class ADiscord {
     /** ID сервера */
     public final long ServerID = 1339539221010055201L;
@@ -23,9 +25,23 @@ public class ADiscord {
         }
     }
 
+    /** Получить сообщение */
+    public void Message(long Channel, long ID, Consumer<Message> Getted){
+        try{
+            ChannelText(Channel).retrieveMessageById(ID).queue(Getted);
+        } catch (Exception e) {
+            throw new Error("Не получилось получить сообщение по ID [" + Channel + "/" + ID + "]!", e);
+        }
+    }
+
     /** Превратить в пинг пользователя */
     public String ToPing(long ID){
         return "<@" + ID + ">";
+    }
+
+    /** Получить пользователя из пинга */
+    public long FromPing(String Ping){
+        return Long.parseLong(Ping.replaceAll("[<@!>]", ""));
     }
 
     /** Превратить в ссылку на канал */
@@ -34,8 +50,8 @@ public class ADiscord {
     }
 
     /** Превратить в ссылку на сообщение */
-    public String ToLink(Message M){
-        return "https://discord.com/channels/" + ServerID + "/" + M.getChannelIdLong() + "/" + M.getIdLong();
+    public String ToLink(long Channel, long ID){
+        return "https://discord.com/channels/" + ServerID + "/" + Channel + "/" + ID;
     }
 
     /** Делает сообщение для Embed */
