@@ -1,6 +1,7 @@
 package woowzbot.action;
 
 import net.dv8tion.jda.api.entities.Message;
+import net.dv8tion.jda.api.entities.User;
 import net.dv8tion.jda.api.entities.channel.concrete.TextChannel;
 import woowzbot.Error;
 import woowzbot.WB;
@@ -34,6 +35,15 @@ public class ADiscord {
         }
     }
 
+    /** Получить пользователя */
+    public User User(long ID){
+        try{
+            return WB.Bot.retrieveUserById(ID).complete();
+        } catch (Exception e) {
+            throw new Error("Не получилось получить пользователя по ID [" + ID + "]!", e);
+        }
+    }
+
     /** Превратить в пинг пользователя */
     public String ToPing(long ID){
         return "<@" + ID + ">";
@@ -52,6 +62,11 @@ public class ADiscord {
     /** Превратить в ссылку на сообщение */
     public String ToLink(long Channel, long ID){
         return "https://discord.com/channels/" + ServerID + "/" + Channel + "/" + ID;
+    }
+
+    /** Превратить в аватарку пользователя */
+    public String ToAvatar(long ID){
+        return User(ID).getAvatarUrl();
     }
 
     /** Делает сообщение для Embed */

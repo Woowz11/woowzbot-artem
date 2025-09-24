@@ -15,8 +15,9 @@ public class Senses extends ListenerAdapter {
         Memory.Audit.MessagePrinted(EV);
     }
 
+    /** Сообщение изменено */
     @Override public void onMessageUpdate(MessageUpdateEvent EV){
-
+        Memory.Audit.MessageChanged(EV);
     }
 
     /** Сообщение было удалено */

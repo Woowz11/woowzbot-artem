@@ -6,6 +6,7 @@ import net.dv8tion.jda.api.entities.MessageEmbed;
 import net.dv8tion.jda.api.entities.channel.concrete.TextChannel;
 import net.dv8tion.jda.api.events.message.MessageDeleteEvent;
 import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
+import net.dv8tion.jda.api.events.message.MessageUpdateEvent;
 import net.dv8tion.jda.api.utils.FileUpload;
 import woowzbot.Error;
 import woowzbot.WB;
@@ -66,6 +67,7 @@ public class Memory {
                 EmbedBuilder Embed = new EmbedBuilder();
                 Embed.setColor(Color.GREEN);
                 Embed.setTimestamp(Message.getTimeCreated());
+                Embed.setThumbnail(WB.Discord.ToAvatar(Message.getAuthor().getIdLong()));
 
                 Embed.addField("Пользователь", WB.Discord.ToPing(Message.getAuthor().getIdLong()), true);
                 Embed.addField("Сообщение", WB.Discord.ToLink(Message.getChannelIdLong(), Message.getIdLong()), true);
@@ -104,6 +106,48 @@ public class Memory {
             }
         }
 
+        public static void MessageChanged(MessageUpdateEvent EV){
+            Message Message = EV.getMessage();
+            if(Messages.containsKey(Message.getIdLong())){
+                long AuditID = Messages.get(Message.getIdLong());
+
+                EmbedBuilder Embed = new EmbedBuilder();
+                Embed.setColor(Color.YELLOW);
+                Embed.setTimestamp(OffsetDateTime.now());
+                Embed.setThumbnail(WB.Discord.ToAvatar(Message.getAuthor().getIdLong()));
+
+                Embed.addField("Пользователь", WB.Discord.ToPing(Message.getAuthor().getIdLong()), true);
+                Embed.addField("До изменения", WB.Discord.ToLink(AuditChannelID, AuditID), true);
+
+                if(Message.getContentRaw().length() < 1024 - 3 * 2){
+                    Embed.addField("Содержимое", Message.getContentRaw().isEmpty() ? "**Нет текстового содержимого**" : WB.Discord.ForEmbed(Message.getContentRaw()), false);
+                }
+
+                Embed.setFooter("А:" + Message.getAuthor().getIdLong() + "|К:" + EV.getChannel().getIdLong() + "|С:" + Message.getIdLong());
+
+                AuditChannel.sendMessageEmbeds(Embed.build()).queue(M -> {
+                    Messages.put(Message.getIdLong(), M.getIdLong());
+                });
+
+                if(Message.getContentRaw().length() >= 1024 - 3 * 2){
+                    AuditChannel.sendMessage("```" + WB.String.Short(Message.getContentRaw(), WB.Discord.MaxMessageLength - 3 * 2) + "```").queue();
+                }
+            }else{
+                EmbedBuilder Embed = new EmbedBuilder();
+                Embed.setColor(Color.YELLOW);
+
+                Embed.addField("Сообщение", WB.Discord.ToLink(EV.getChannel().getIdLong(), Message.getIdLong()), true);
+                Embed.setFooter("К:" + EV.getChannel().getIdLong() + "|С:" + Message.getIdLong());
+
+                AuditChannel.sendMessageEmbeds(Embed.build()).queue();
+            }
+            try{
+
+            } catch (Exception e) {
+                throw new Error("Произошла ошибка при изменении сообщения [" + Message.getIdLong() + "] в аудите!", e);
+            }
+        }
+
         public static void MessageDeleted(MessageDeleteEvent EV){
             long MessageID = EV.getMessageIdLong();
 
@@ -124,6 +168,7 @@ public class Memory {
                         EmbedBuilder Embed = new EmbedBuilder();
                         Embed.setColor(Color.RED);
                         Embed.setTimestamp(OffsetDateTime.now());
+                        Embed.setThumbnail(WB.Discord.ToAvatar(Author));
 
                         Embed.addField("Пользователь", WB.Discord.ToPing(Author), true);
                         Embed.addField("Аудит", WB.Discord.ToLink(AuditChannelID, AuditID), true);
