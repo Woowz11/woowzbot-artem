@@ -1,6 +1,5 @@
 package woowzbot.organs;
 
-import net.dv8tion.jda.api.entities.Message;
 import net.dv8tion.jda.api.events.message.MessageDeleteEvent;
 import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
 import net.dv8tion.jda.api.events.message.MessageUpdateEvent;
@@ -13,9 +12,7 @@ import net.dv8tion.jda.api.hooks.ListenerAdapter;
 public class Senses extends ListenerAdapter {
     /** Сообщение отправлено */
     @Override public void onMessageReceived(MessageReceivedEvent EV){
-        Message Message = EV.getMessage();
-
-        Memory.Audit.MessagePrinted(Message);
+        Memory.Audit.MessagePrinted(EV.getMessage());
     }
 
     @Override public void onMessageUpdate(MessageUpdateEvent EV){
@@ -24,6 +21,6 @@ public class Senses extends ListenerAdapter {
 
     /** Сообщение было удалено */
     @Override public void onMessageDelete(MessageDeleteEvent EV){
-        Memory.Audit.MessageDeleted(EV);
+        Memory.Audit.MessageDeleted(EV.getMessageIdLong());
     }
 }

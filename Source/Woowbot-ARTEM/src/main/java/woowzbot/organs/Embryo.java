@@ -19,6 +19,8 @@ public class Embryo {
 
             WB.Bot.awaitReady();
 
+            Ears.__Start();
+
             WB.SQL.__Start();
             Memory.Audit.__Start();
 
@@ -32,11 +34,16 @@ public class Embryo {
         }
     }
 
+    public static void Kill(){
+        if(WB.Bot != null){ WB.Bot.shutdown(); }
+    }
+
     private static boolean Died = false;
-    private static void LastBreath(){
+    public static void LastBreath(){
         try{
             if(Died){ return; } Died = true;
 
+            try{ Memory.Audit.__Stop(); }catch(Exception e){ System.out.println("Произошла ошибка при закрытии аудита!"); }
             WB.SQL.__Stop();
 
             System.out.println("БОТ УМЕР(((((");

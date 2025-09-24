@@ -3,12 +3,14 @@ package woowzbot.organs;
 import net.dv8tion.jda.api.EmbedBuilder;
 import net.dv8tion.jda.api.entities.Message;
 import net.dv8tion.jda.api.entities.channel.concrete.TextChannel;
-import net.dv8tion.jda.api.events.message.MessageDeleteEvent;
 import net.dv8tion.jda.api.utils.FileUpload;
 import woowzbot.Error;
 import woowzbot.WB;
 
 import java.awt.*;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 public class Memory {
     public static class Audit{
@@ -17,6 +19,38 @@ public class Memory {
 
         public static void __Start(){
             AuditChannel = WB.Discord.ChannelText(AuditChannelID);
+            WB.SQL.Create("audit", Map.of(
+                    "o", "TEXT",
+                    "a", "TEXT"
+            ));
+
+            List<Map<String, Object>> Rows = WB.SQL.Read("audit");
+            for(var Row : Rows){
+                try{
+                    long Original = Long.parseLong(Row.get("o").toString());
+                    long Audit    = Long.parseLong(Row.get("a").toString());
+
+                    Messages.put(Original, Audit);
+                } catch (Exception e) {
+                    System.out.println("Произошла ошибка при чтении данные об сообщении в аудите!");
+                }
+            }
+        }
+
+        public static void __Stop(){
+            for(var M : Messages.entrySet()){
+                WB.SQL.Write("audit", Map.of(
+                        "o", String.valueOf(M.getKey()),
+                        "a", String.valueOf(M.getValue())
+                ));
+            }
+            Messages.clear();
+        }
+
+        private static final Map<Long, Long> Messages = new HashMap<>();
+
+        private static void MessagePrintedCache(Message Original, Message Audit){
+            Messages.put(Original.getIdLong(), Audit.getIdLong());
         }
 
         public static void MessagePrinted(Message Message){
@@ -36,9 +70,13 @@ public class Memory {
                 Embed.setFooter("А:" + Message.getAuthor().getIdLong() + "|С:" + Message.getIdLong() + "|К:" + Message.getChannelIdLong());
 
                 if(!Message.getStickers().isEmpty()){
-                    AuditChannel.sendMessageEmbeds(Embed.build()).setStickers(Message.getStickers()).queue();
+                    AuditChannel.sendMessageEmbeds(Embed.build()).setStickers(Message.getStickers()).queue(M -> {
+                        MessagePrintedCache(Message, M);
+                    });
                 }else{
-                    AuditChannel.sendMessageEmbeds(Embed.build()).queue();
+                    AuditChannel.sendMessageEmbeds(Embed.build()).queue(M -> {
+                        MessagePrintedCache(Message, M);
+                    });
                 }
 
                 if(Message.getContentRaw().length() >= 1024 - 3 * 2){
@@ -56,15 +94,15 @@ public class Memory {
                     AuditChannel.sendFiles(Files).queue();
                 }
             } catch (Exception e) {
-                throw new Error("Произошла ошибка при добавлении сообщения в аудит!", e);
+                throw new Error("Произошла ошибка при добавлении сообщения [" + Message.getIdLong() + "] в аудит!", e);
             }
         }
 
-        public static void MessageDeleted(MessageDeleteEvent EV){
+        public static void MessageDeleted(long MessageID){
             try{
 
             } catch (Exception e) {
-                throw new Error("Произошла ошибка при удалении сообщения в аудите!", e);
+                throw new Error("Произошла ошибка при удалении сообщения [" + MessageID + "] в аудите!", e);
             }
         }
     }
