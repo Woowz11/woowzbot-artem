@@ -15,5 +15,5 @@ dependencies {
 }
 
 application {
-    mainClass = 'woowzbot.Embryo'
+    mainClass = 'woowzbot.Main'
 }
