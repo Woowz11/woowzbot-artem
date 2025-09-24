@@ -1,19 +1,19 @@
 plugins {
-    id 'java'
+    id "java"
+    id "application"
 }
 
-group = 'org.example'
-version = '1.0-SNAPSHOT'
+group   = "woowzbot"
+version = "never-release"
 
 repositories {
     mavenCentral()
 }
 
 dependencies {
-    testImplementation platform('org.junit:junit-bom:5.10.0')
-    testImplementation 'org.junit.jupiter:junit-jupiter'
+    implementation 'net.dv8tion:JDA:5.0.0-beta.24'
 }
 
-test {
-    useJUnitPlatform()
+application {
+    mainClass = 'woowzbot.Embryo'
 }
