@@ -7,19 +7,23 @@ import net.dv8tion.jda.api.entities.Message;
 import net.dv8tion.jda.api.entities.MessageEmbed;
 import net.dv8tion.jda.api.entities.User;
 import net.dv8tion.jda.api.entities.channel.concrete.TextChannel;
+import net.dv8tion.jda.api.events.guild.member.GuildMemberJoinEvent;
+import net.dv8tion.jda.api.events.guild.member.GuildMemberRemoveEvent;
 import net.dv8tion.jda.api.events.guild.voice.GuildVoiceUpdateEvent;
 import net.dv8tion.jda.api.events.message.MessageDeleteEvent;
 import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
 import net.dv8tion.jda.api.events.message.MessageUpdateEvent;
 import net.dv8tion.jda.api.utils.FileUpload;
 import woowzbot.Error;
+import woowzbot.Logger;
 import woowzbot.WB;
+import woowzbot.action.ASQL;
 
-import java.awt.*;
 import java.time.OffsetDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 public class Memory {
     public static class Audit{
@@ -29,8 +33,8 @@ public class Memory {
         public static void __Start(){
             AuditChannel = WB.Discord.ChannelText(AuditChannelID);
             WB.SQL.Create("audit", Map.of(
-                    "o", "INTEGER",
-                    "a", "INTEGER"
+                    "o", ASQL.Type.IntegerLong,
+                    "a", ASQL.Type.IntegerLong
             ));
 
             List<Map<String, Object>> Rows = WB.SQL.Read("audit");
@@ -41,9 +45,11 @@ public class Memory {
 
                     Messages.put(Original, Audit);
                 } catch (Exception e) {
-                    System.out.println("Произошла ошибка при чтении данные об сообщении в аудите!");
+                    Logger.Error("Произошла ошибка при чтении данные об сообщении в аудите!", e);
                 }
             }
+
+            BotStarted();
         }
 
         public static void __Stop(){
@@ -71,9 +77,9 @@ public class Memory {
                 EmbedBuilder Embed = new EmbedBuilder();
                 Embed.setTitle("Сообщение - Добавлено");
 
-                Embed.setColor(Color.GREEN);
+                Embed.setColor(WB.Info.ColorGood);
                 Embed.setTimestamp(Message.getTimeCreated());
-                Embed.setThumbnail(WB.Discord.ToAvatar(Message.getAuthor().getIdLong()));
+                Embed.setThumbnail(Message.getAuthor().getAvatarUrl());
 
                 Embed.addField("Пользователь", WB.Discord.ToPing(Message.getAuthor().getIdLong()), true);
                 Embed.addField("Сообщение", WB.Discord.ToLink(Message.getChannelIdLong(), Message.getIdLong()), true);
@@ -120,9 +126,9 @@ public class Memory {
                 EmbedBuilder Embed = new EmbedBuilder();
                 Embed.setTitle("Сообщение - Изменено");
 
-                Embed.setColor(Color.YELLOW);
+                Embed.setColor(WB.Info.ColorNeutral);
                 Embed.setTimestamp(OffsetDateTime.now());
-                Embed.setThumbnail(WB.Discord.ToAvatar(Message.getAuthor().getIdLong()));
+                Embed.setThumbnail(Message.getAuthor().getAvatarUrl());
 
                 Embed.addField("Пользователь", WB.Discord.ToPing(Message.getAuthor().getIdLong()), true);
                 Embed.addField("До изменения", WB.Discord.ToLink(AuditChannelID, AuditID), true);
@@ -144,7 +150,7 @@ public class Memory {
                 EmbedBuilder Embed = new EmbedBuilder();
                 Embed.setTitle("Сообщение - Изменено");
 
-                Embed.setColor(Color.YELLOW);
+                Embed.setColor(WB.Info.ColorNeutral);
 
                 Embed.addField("Сообщение", WB.Discord.ToLink(EV.getChannel().getIdLong(), Message.getIdLong()), true);
                 Embed.setFooter("К:" + EV.getChannel().getIdLong() + "|С:" + Message.getIdLong());
@@ -172,37 +178,50 @@ public class Memory {
                     WB.Discord.Message(AuditChannelID, AuditID, AuditMessage -> {
                         MessageEmbed Embed_ = AuditMessage.getEmbeds().get(0);
 
-                        long Author = -1;
+                        long Author_ = -1;
 
                         for(MessageEmbed.Field F : Embed_.getFields()){
                             if(F.getName().equals("Пользователь")){
-                                Author = WB.Discord.FromPing(F.getValue());
+                                Author_ = WB.Discord.FromPing(F.getValue());
                             }
                         }
 
-                        EmbedBuilder Embed = new EmbedBuilder();
-                        Embed.setTitle("Сообщение - Удалено");
+                        final long Author = Author_;
 
-                        Embed.setColor(Color.RED);
-                        Embed.setTimestamp(OffsetDateTime.now());
-                        Embed.setThumbnail(WB.Discord.ToAvatar(Author));
+                        Consumer<User> Getter = A -> {
+                            EmbedBuilder Embed = new EmbedBuilder();
+                            Embed.setTitle("Сообщение - Удалено");
 
-                        Embed.addField("Пользователь", WB.Discord.ToPing(Author), true);
-                        Embed.addField("Аудит", WB.Discord.ToLink(AuditChannelID, AuditID), true);
+                            Embed.setColor(WB.Info.ColorBad);
+                            Embed.setTimestamp(OffsetDateTime.now());
+                            Embed.setThumbnail(A == null ? WB.Discord.DeadAvatar : A.getAvatarUrl());
 
-                        Embed.setFooter("А:" + Author + "|К:" + ChannelID + "|С:" + MessageID);
+                            Embed.addField("Пользователь", WB.Discord.ToPing(Author), true);
+                            Embed.addField("Аудит", WB.Discord.ToLink(AuditChannelID, AuditID), true);
 
-                        WB.Discord.Server.retrieveAuditLogs().type(ActionType.MESSAGE_DELETE).limit(1).queue(Logs -> {
-                            AuditLogEntry E = Logs.get(0);
-                            User WhoDelete = E.getUser();
+                            WB.Discord.Server.retrieveAuditLogs().type(ActionType.MESSAGE_DELETE).limit(1).queue(Logs -> {
+                                AuditLogEntry E = Logs.get(0);
+                                User WhoDelete = E.getUser();
 
-                            Embed.addField("Удалил", WB.Discord.ToPing(WhoDelete.getIdLong()), true);
+                                Embed.addField("Удалил", WB.Discord.ToPing(WhoDelete.getIdLong()), true);
 
-                            AuditChannel.sendMessageEmbeds(Embed.build()).queue();
-                        }, e -> {
-                            Embed.addField("Удалил", "**?**", true);
-                            AuditChannel.sendMessageEmbeds(Embed.build()).queue();
-                        });
+                                Embed.setFooter("К:" + ChannelID + "|С:" + MessageID + "|У:" + WhoDelete.getIdLong());
+
+                                AuditChannel.sendMessageEmbeds(Embed.build()).queue();
+                            }, e -> {
+                                Embed.addField("Удалил", "**?**", true);
+
+                                Embed.setFooter("К:" + ChannelID + "|С:" + MessageID);
+
+                                AuditChannel.sendMessageEmbeds(Embed.build()).queue();
+                            });
+                        };
+
+                        if(Author == -1){
+                            Getter.accept(null);
+                        }else{
+                            WB.Discord.User(Author, Getter);
+                        }
                     });
 
                     Messages.remove(MessageID);
@@ -210,10 +229,9 @@ public class Memory {
                     EmbedBuilder Embed = new EmbedBuilder();
                     Embed.setTitle("Сообщение - Удалено");
 
-                    Embed.setColor(Color.RED);
+                    Embed.setColor(WB.Info.ColorBad);
 
                     Embed.addField("Сообщение", WB.Discord.ToLink(ChannelID, MessageID), true);
-                    Embed.setFooter("К:" + ChannelID + "|С:" + MessageID);
 
                     WB.Discord.Server.retrieveAuditLogs().type(ActionType.MESSAGE_DELETE).limit(1).queue(Logs -> {
                         AuditLogEntry E = Logs.get(0);
@@ -221,9 +239,14 @@ public class Memory {
 
                         Embed.addField("Удалил", WB.Discord.ToPing(WhoDelete.getIdLong()), true);
 
+                        Embed.setFooter("К:" + ChannelID + "|С:" + MessageID + "|У:" + WhoDelete.getIdLong());
+
                         AuditChannel.sendMessageEmbeds(Embed.build()).queue();
                     }, e -> {
                         Embed.addField("Удалил", "**?**", true);
+
+                        Embed.setFooter("К:" + ChannelID + "|С:" + MessageID);
+
                         AuditChannel.sendMessageEmbeds(Embed.build()).queue();
                     });
                 }
@@ -237,14 +260,14 @@ public class Memory {
                 EmbedBuilder Embed = new EmbedBuilder();
                 Embed.setTitle("Войс - Зашёл");
 
-                Embed.setColor(Color.GREEN);
+                Embed.setColor(WB.Info.ColorGood);
                 Embed.setTimestamp(OffsetDateTime.now());
-                Embed.setThumbnail(WB.Discord.ToAvatar(EV.getMember().getIdLong()));
+                Embed.setThumbnail(EV.getMember().getAvatarUrl());
 
                 Embed.addField("Пользователь", WB.Discord.ToPing(EV.getMember().getIdLong()), true);
                 Embed.addField("Канал", WB.Discord.ToLink(EV.getChannelJoined().getIdLong()), true);
 
-                Embed.setFooter("А:" + EV.getMember().getIdLong() + "|К:" + EV.getChannelJoined().getIdLong());
+                Embed.setFooter("П:" + EV.getMember().getIdLong() + "|К:" + EV.getChannelJoined().getIdLong());
 
                 AuditChannel.sendMessageEmbeds(Embed.build()).queue();
             } catch (Exception e) {
@@ -257,18 +280,94 @@ public class Memory {
                 EmbedBuilder Embed = new EmbedBuilder();
                 Embed.setTitle("Войс - Вышел");
 
-                Embed.setColor(Color.RED);
+                Embed.setColor(WB.Info.ColorBad);
                 Embed.setTimestamp(OffsetDateTime.now());
-                Embed.setThumbnail(WB.Discord.ToAvatar(EV.getMember().getIdLong()));
+                Embed.setThumbnail(EV.getMember().getAvatarUrl());
 
                 Embed.addField("Пользователь", WB.Discord.ToPing(EV.getMember().getIdLong()), true);
                 Embed.addField("Канал", WB.Discord.ToLink(EV.getChannelLeft().getIdLong()), true);
 
-                Embed.setFooter("А:" + EV.getMember().getIdLong() + "|К:" + EV.getChannelLeft().getIdLong());
+                Embed.setFooter("П:" + EV.getMember().getIdLong() + "|К:" + EV.getChannelLeft().getIdLong());
 
                 AuditChannel.sendMessageEmbeds(Embed.build()).queue();
             } catch (Exception e) {
                 throw new Error("Произошла ошибка при добавлении сообщении о том что пользователь вышел из войса в аудите!", e);
+            }
+        }
+
+        public static void UserJoin(GuildMemberJoinEvent EV){
+            try{
+                EmbedBuilder Embed = new EmbedBuilder();
+                Embed.setTitle("Пользователь - Зашёл");
+
+                Embed.setColor(WB.Info.ColorGood);
+                Embed.setTimestamp(OffsetDateTime.now());
+                Embed.setThumbnail(EV.getUser().getAvatarUrl());
+
+                Embed.addField("Пользователь", WB.Discord.ToPing(EV.getUser().getIdLong()), true);
+                Embed.addField("Создал аккаунт", WB.Discord.ToTimestamp(EV.getUser().getTimeCreated()), true);
+                Embed.addField("Кол-во", (WB.Discord.TotalUsers() - 1) + " → " + WB.Discord.TotalUsers(), true);
+
+                Embed.setFooter("П:" + EV.getUser().getIdLong());
+
+                AuditChannel.sendMessageEmbeds(Embed.build()).queue();
+            } catch (Exception e) {
+                throw new Error("Произошла ошибка при добавлении сообщении о том что пользователь зашёл на сервер в аудите!", e);
+            }
+        }
+
+        public static void UserLeave(GuildMemberRemoveEvent EV){
+            try{
+                EmbedBuilder Embed = new EmbedBuilder();
+                Embed.setTitle("Пользователь - Вышел");
+
+                Embed.setColor(WB.Info.ColorBad);
+                Embed.setTimestamp(OffsetDateTime.now());
+                Embed.setThumbnail(EV.getUser().getAvatarUrl());
+
+                Embed.addField("Пользователь", WB.Discord.ToPing(EV.getUser().getIdLong()), true);
+                Embed.addField("Создал аккаунт", WB.Discord.ToTimestamp(EV.getUser().getTimeCreated()), true);
+                Embed.addField("Кол-во", (WB.Discord.TotalUsers() + 1) + " → " + WB.Discord.TotalUsers(), true);
+
+                Embed.setFooter("П:" + EV.getUser().getIdLong());
+
+                AuditChannel.sendMessageEmbeds(Embed.build()).queue();
+            } catch (Exception e) {
+                throw new Error("Произошла ошибка при добавлении сообщении о том что пользователь вышел с сервера в аудите!", e);
+            }
+        }
+
+        public static void SendException(String Exception){
+            if(WB.Discord.Bot == null){ return; }
+
+            AuditChannel.sendMessage("```" + Exception + "```").queue();
+        }
+
+        public static void BotStarted(){
+            try{
+                EmbedBuilder Embed = new EmbedBuilder();
+                Embed.setTitle("Бот - Запустился");
+
+                Embed.setColor(WB.Info.ColorGood);
+                Embed.setTimestamp(OffsetDateTime.now());
+
+                AuditChannel.sendMessageEmbeds(Embed.build()).queue();
+            } catch (Exception e) {
+                throw new Error("Произошла ошибка при добавлении сообщении о том что бот запустился в аудите!", e);
+            }
+        }
+
+        public static void BotStopped(){
+            try{
+                EmbedBuilder Embed = new EmbedBuilder();
+                Embed.setTitle("Бот - Закрылся");
+
+                Embed.setColor(WB.Info.ColorBad);
+                Embed.setTimestamp(OffsetDateTime.now());
+
+                AuditChannel.sendMessageEmbeds(Embed.build()).queue();
+            } catch (Exception e) {
+                throw new Error("Произошла ошибка при добавлении сообщении о том что бот закрылся в аудите!", e);
             }
         }
     }

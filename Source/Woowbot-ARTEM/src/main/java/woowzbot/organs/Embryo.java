@@ -1,9 +1,18 @@
 package woowzbot.organs;
 
 import net.dv8tion.jda.api.JDABuilder;
+import net.dv8tion.jda.api.events.GenericEvent;
+import net.dv8tion.jda.api.hooks.EventListener;
+import net.dv8tion.jda.api.hooks.IEventManager;
 import net.dv8tion.jda.api.requests.GatewayIntent;
 import woowzbot.Error;
+import woowzbot.Logger;
 import woowzbot.WB;
+import woowzbot.action.ALogger;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * Отвечает за рождение бота<br>
@@ -14,10 +23,12 @@ public class Embryo {
         try{
             WB.Discord.Bot = JDABuilder.createDefault(WB.Explorer.ReadResource("TOKEN"))
                     .enableIntents(GatewayIntent.getIntents(GatewayIntent.ALL_INTENTS))
+                    .setEventManager(new CustomEventManager())
                     .addEventListeners(new Senses())
                     .build();
             WB.Discord.Bot.awaitReady();
 
+            ALogger.__Start();
             WB.Discord.__Start();
             Ears.__Start();
 
@@ -36,20 +47,61 @@ public class Embryo {
 
     /** Останавливает бота */
     public static void Kill(){
-        if(WB.Discord.Bot != null){ WB.Discord.Bot.shutdown(); }
+        Logger.Info("Попытка закрыть бота!");
+        if(WB.Discord.Bot != null){
+            Memory.Audit.BotStopped();
+            WB.Discord.Bot.shutdown();
+        }
     }
+
+    /** Крашнуть бота */
+    public static void Crash(){
+        Logger.Info("Вызван сбой!");
+        __Crash = true;
+    }
+    public static boolean __Crash = false;
 
     private static boolean Died = false;
     public static void __LastBreath(){
         try{
             if(Died){ return; } Died = true;
+            Logger.Info("Закрытие бота...");
 
-            try{ Memory.Audit.__Stop(); }catch(Exception e){ System.out.println("Произошла ошибка при закрытии аудита!"); }
-            WB.SQL.__Stop();
+            try{ Memory.Audit.__Stop(); }catch(Exception e){ Logger.Warn("Произошла ошибка при закрытии аудита!", e); }
+            try{ WB.SQL.__Stop(); }catch(Exception e){ Logger.Warn("Произошла ошибка при закрытии SQL!", e); }
 
-            System.out.println("БОТ УМЕР(((((");
+            Logger.Info("Закрыт полностью!");
         } catch (Exception e) {
             throw new Error("Произошла ошибка при последнем дыхании!", e);
+        }
+    }
+
+    private static class CustomEventManager implements IEventManager {
+        private final CopyOnWriteArrayList<EventListener> Listeners = new CopyOnWriteArrayList<>();
+
+        @Override public void register(Object L) {
+            if (!(L instanceof EventListener)) {
+                throw new Error("Listener не является EventListener!");
+            }
+            Listeners.add((EventListener) L);
+        }
+
+        @Override public void unregister(Object L) {
+            Listeners.remove(L);
+        }
+
+        @Override public void handle(GenericEvent EV) {
+            for (EventListener L : Listeners) {
+                try {
+                    L.onEvent(EV);
+                } catch (Exception e) {
+                    Logger.Error("Ошибка в событии: " + EV.getClass().getSimpleName(), e);
+                }
+            }
+        }
+
+        @Override public List<Object> getRegisteredListeners() {
+            return new ArrayList<>(Listeners);
         }
     }
 }

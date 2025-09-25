@@ -19,6 +19,8 @@ public class Ears {
                 if (Input.equalsIgnoreCase("stop")) {
                     Embryo.Kill();
                     break;
+                } else if (Input.equalsIgnoreCase("crash")) {
+                        Embryo.Crash();
                 } else if (Input.startsWith("say ")) {
                     WB.Discord.ChannelText(1339940754013028455L).sendMessage(Input.substring(4)).queue();
                 } else {

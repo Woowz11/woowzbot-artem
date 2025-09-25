@@ -7,9 +7,8 @@ public class Main {
         try{
             Embryo.GiveBirth();
         } catch (Exception e) {
-            System.out.println("ОШИБКА ПРИ ЗАПУСКЕ!");
+            Logger.Error("Ошибка при запуске!", e);
             Embryo.__LastBreath();
-            e.printStackTrace();
         }
     }
 }

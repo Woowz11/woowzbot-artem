@@ -8,9 +8,13 @@ import net.dv8tion.jda.api.entities.channel.concrete.TextChannel;
 import woowzbot.Error;
 import woowzbot.WB;
 
+import java.time.OffsetDateTime;
 import java.util.function.Consumer;
 
 public class ADiscord {
+    /** ID Woowz11 */
+    public final long WoowzID = 495215150165524481L;
+
     /** ID сервера */
     public final long ServerID = 1339539221010055201L;
 
@@ -22,6 +26,9 @@ public class ADiscord {
 
     /** Бот */
     public JDA Bot;
+
+    /** Мёртвая аватарка */
+    public final String DeadAvatar = "https://woowz11.github.io/woowzsite/source/discord_error.png";
 
     public void __Start(){
         Server = Bot.getGuildById(ServerID);
@@ -48,13 +55,25 @@ public class ADiscord {
     }
 
     /** Получить пользователя */
-    public User User(long ID){
+    public void User(long ID, Consumer<User> Getter){
         try{
-            return Bot.retrieveUserById(ID).complete();
+            Bot.retrieveUserById(ID).queue(Getter);
         } catch (Exception e) {
             throw new Error("Не получилось получить пользователя по ID [" + ID + "]!", e);
         }
     }
+
+    /* ======================================================== */
+
+    /** Сколько пользователей на сервере */
+    public int TotalUsers(){ return Server.getMemberCount(); }
+
+    /** Делает сообщение для Embed */
+    public String ForEmbed(String Message){
+        return "```" + WB.String.Short(Message.replace('`','\''), 1024 - 3 * 2) + "```";
+    }
+
+    /* ======================================================== */
 
     /** Превратить в пинг пользователя */
     public String ToPing(long ID){
@@ -76,13 +95,8 @@ public class ADiscord {
         return "https://discord.com/channels/" + ServerID + "/" + Channel + "/" + ID;
     }
 
-    /** Превратить в аватарку пользователя */
-    public String ToAvatar(long ID){
-        return User(ID).getAvatarUrl();
-    }
-
-    /** Делает сообщение для Embed */
-    public String ForEmbed(String Message){
-        return "```" + WB.String.Short(Message.replace('`','\''), 1024 - 3 * 2) + "```";
+    /** Превратить в Timestamp */
+    public String ToTimestamp(OffsetDateTime Time){
+        return "<t:" + Time.toEpochSecond() + ":f>";
     }
 }

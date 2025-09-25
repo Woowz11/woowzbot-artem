@@ -9,6 +9,15 @@ import java.util.List;
 import java.util.Map;
 
 public class ASQL {
+    public enum Type{
+        IntegerLong("INTEGER"),
+        String     ("TEXT"   );
+
+        public final String SQL;
+
+        Type(String SQL){ this.SQL = SQL; }
+    }
+
     private Connection DataBase;
 
     public void __Start(){
@@ -28,14 +37,14 @@ public class ASQL {
     }
 
     /** Создать таблицу */
-    public void Create(String Name, Map<String, String> Columns){
+    public void Create(String Name, Map<String, Type> Columns){
         try{
             if(Columns == null || Columns.isEmpty()){ throw new Error("Не указаны колонки!"); }
             StringBuilder SQL = new StringBuilder("CREATE TABLE IF NOT EXISTS `" + Name + "` (");
             boolean First = true;
             for(var C : Columns.entrySet()){
                 if(!First){ SQL.append(", "); }
-                SQL.append(C.getKey()).append(" ").append(C.getValue());
+                SQL.append(C.getKey()).append(" ").append(C.getValue().SQL);
                 First = false;
             }
             SQL.append(");");
