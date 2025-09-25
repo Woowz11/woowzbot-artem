@@ -8,12 +8,14 @@ import net.dv8tion.jda.api.entities.MessageEmbed;
 import net.dv8tion.jda.api.entities.Role;
 import net.dv8tion.jda.api.entities.User;
 import net.dv8tion.jda.api.entities.channel.concrete.TextChannel;
+import net.dv8tion.jda.api.events.guild.GuildUnbanEvent;
 import net.dv8tion.jda.api.events.guild.member.GuildMemberJoinEvent;
 import net.dv8tion.jda.api.events.guild.member.GuildMemberRemoveEvent;
 import net.dv8tion.jda.api.events.guild.member.GuildMemberRoleAddEvent;
 import net.dv8tion.jda.api.events.guild.member.GuildMemberRoleRemoveEvent;
 import net.dv8tion.jda.api.events.guild.member.update.GuildMemberUpdateAvatarEvent;
 import net.dv8tion.jda.api.events.guild.member.update.GuildMemberUpdateNicknameEvent;
+import net.dv8tion.jda.api.events.guild.member.update.GuildMemberUpdateTimeOutEvent;
 import net.dv8tion.jda.api.events.guild.voice.GuildVoiceUpdateEvent;
 import net.dv8tion.jda.api.events.message.MessageDeleteEvent;
 import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
@@ -24,6 +26,7 @@ import woowzbot.Logger;
 import woowzbot.WB;
 import woowzbot.action.ASQL;
 
+import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.HashMap;
 import java.util.List;
@@ -84,7 +87,7 @@ public class Memory {
                 }
 
                 EmbedBuilder Embed = new EmbedBuilder();
-                Embed.setTitle("Сообщение - Добавлено");
+                Embed.setTitle("Сообщение - Добавлено 📩");
 
                 Embed.setColor(WB.Info.ColorGood);
                 Embed.setTimestamp(Message.getTimeCreated());
@@ -129,13 +132,14 @@ public class Memory {
 
             if(Message.getAuthor().isBot() || Message.getChannelIdLong() == AuditChannelID){ return; }
 
+            EmbedBuilder Embed = new EmbedBuilder();
+            Embed.setTitle("Сообщение - Изменено ✉🖊");
+
+            Embed.setColor(WB.Info.ColorNeutral);
+
             if(Messages.containsKey(Message.getIdLong())){
                 long AuditID = Messages.get(Message.getIdLong());
 
-                EmbedBuilder Embed = new EmbedBuilder();
-                Embed.setTitle("Сообщение - Изменено");
-
-                Embed.setColor(WB.Info.ColorNeutral);
                 Embed.setTimestamp(OffsetDateTime.now());
                 Embed.setThumbnail(Message.getAuthor().getAvatarUrl());
 
@@ -155,11 +159,6 @@ public class Memory {
                     AuditChannel.sendMessage("```" + WB.String.Short(Message.getContentRaw(), WB.Discord.MaxMessageLength - 3 * 2) + "```").queue();
                 }
             }else{
-                EmbedBuilder Embed = new EmbedBuilder();
-                Embed.setTitle("Сообщение - Изменено");
-
-                Embed.setColor(WB.Info.ColorNeutral);
-
                 Embed.addField("Сообщение", WB.Discord.ToLink(EV.getChannel().getIdLong(), Message.getIdLong()), true);
                 Embed.setFooter("К:" + EV.getChannel().getIdLong() + "|С:" + Message.getIdLong());
 
@@ -198,9 +197,10 @@ public class Memory {
 
                         Consumer<User> Getter = A -> {
                             EmbedBuilder Embed = new EmbedBuilder();
-                            Embed.setTitle("Сообщение - Удалено");
+                            Embed.setTitle("Сообщение - Удалено ✉🔥");
 
                             Embed.setColor(WB.Info.ColorBad);
+
                             Embed.setTimestamp(OffsetDateTime.now());
                             Embed.setThumbnail(A == null ? WB.Discord.DeadAvatar : A.getAvatarUrl());
 
@@ -235,7 +235,7 @@ public class Memory {
                     Messages.remove(MessageID);
                 }else{
                     EmbedBuilder Embed = new EmbedBuilder();
-                    Embed.setTitle("Сообщение - Удалено");
+                    Embed.setTitle("Сообщение - Удалено ✉🔥");
 
                     Embed.setColor(WB.Info.ColorBad);
 
@@ -266,16 +266,16 @@ public class Memory {
         public static void VoiceJoin(GuildVoiceUpdateEvent EV){
             try{
                 EmbedBuilder Embed = new EmbedBuilder();
-                Embed.setTitle("Войс - Зашёл");
+                Embed.setTitle("Войс - Зашёл ➡🎙");
 
                 Embed.setColor(WB.Info.ColorGood);
                 Embed.setTimestamp(OffsetDateTime.now());
-                Embed.setThumbnail(EV.getMember().getAvatarUrl());
+                Embed.setThumbnail(EV.getEntity().getUser().getAvatarUrl());
 
-                Embed.addField("Пользователь", WB.Discord.ToPing(EV.getMember().getIdLong()), true);
+                Embed.addField("Пользователь", WB.Discord.ToPing(EV.getEntity().getUser().getIdLong()), true);
                 Embed.addField("Канал", WB.Discord.ToLink(EV.getChannelJoined().getIdLong()), true);
 
-                Embed.setFooter("П:" + EV.getMember().getIdLong() + "|К:" + EV.getChannelJoined().getIdLong());
+                Embed.setFooter("П:" + EV.getEntity().getUser().getIdLong() + "|К:" + EV.getChannelJoined().getIdLong());
 
                 AuditChannel.sendMessageEmbeds(Embed.build()).queue();
             } catch (Exception e) {
@@ -286,16 +286,16 @@ public class Memory {
         public static void VoiceLeave(GuildVoiceUpdateEvent EV){
             try{
                 EmbedBuilder Embed = new EmbedBuilder();
-                Embed.setTitle("Войс - Вышел");
+                Embed.setTitle("Войс - Вышел ⬅🎙");
 
                 Embed.setColor(WB.Info.ColorBad);
                 Embed.setTimestamp(OffsetDateTime.now());
-                Embed.setThumbnail(EV.getMember().getAvatarUrl());
+                Embed.setThumbnail(EV.getEntity().getUser().getAvatarUrl());
 
-                Embed.addField("Пользователь", WB.Discord.ToPing(EV.getMember().getIdLong()), true);
+                Embed.addField("Пользователь", WB.Discord.ToPing(EV.getEntity().getUser().getIdLong()), true);
                 Embed.addField("Канал", WB.Discord.ToLink(EV.getChannelLeft().getIdLong()), true);
 
-                Embed.setFooter("П:" + EV.getMember().getIdLong() + "|К:" + EV.getChannelLeft().getIdLong());
+                Embed.setFooter("П:" + EV.getEntity().getUser().getIdLong() + "|К:" + EV.getChannelLeft().getIdLong());
 
                 AuditChannel.sendMessageEmbeds(Embed.build()).queue();
             } catch (Exception e) {
@@ -306,7 +306,7 @@ public class Memory {
         public static void UserJoin(GuildMemberJoinEvent EV){
             try{
                 EmbedBuilder Embed = new EmbedBuilder();
-                Embed.setTitle("Пользователь - Зашёл");
+                Embed.setTitle("Пользователь - Зашёл ➡🚪");
 
                 Embed.setColor(WB.Info.ColorGood);
                 Embed.setTimestamp(OffsetDateTime.now());
@@ -326,20 +326,36 @@ public class Memory {
 
         public static void UserLeave(GuildMemberRemoveEvent EV){
             try{
-                EmbedBuilder Embed = new EmbedBuilder();
-                Embed.setTitle("Пользователь - Вышел");
+                WB.Discord.Server.retrieveAuditLogs().limit(1).queue(Logs -> {
+                    AuditLogEntry E = Logs.get(0);
+                    boolean Kicked = E.getType().equals(ActionType.KICK) && E.getTargetIdLong() == EV.getUser().getIdLong();
+                    boolean Banned = E.getType().equals(ActionType.BAN ) && E.getTargetIdLong() == EV.getUser().getIdLong();
+                    String Reason = E.getReason();
 
-                Embed.setColor(WB.Info.ColorBad);
-                Embed.setTimestamp(OffsetDateTime.now());
-                Embed.setThumbnail(EV.getUser().getAvatarUrl());
+                    EmbedBuilder Embed = new EmbedBuilder();
+                    Embed.setTitle("Пользователь - " + (Kicked ? "Кикнут" : (Banned ? "Забанен" : "Вышел")) + " " + (Banned ? "🔒" : "⬅🚪"));
 
-                Embed.addField("Пользователь", WB.Discord.ToPing(EV.getUser().getIdLong()), true);
-                Embed.addField("Создал аккаунт", WB.Discord.ToTimestamp(EV.getUser().getTimeCreated()), true);
-                Embed.addField("Кол-во", (WB.Discord.TotalUsers() + 1) + " → " + WB.Discord.TotalUsers(), true);
+                    Embed.setColor(WB.Info.ColorBad);
+                    Embed.setTimestamp(OffsetDateTime.now());
+                    Embed.setThumbnail(EV.getUser().getAvatarUrl());
 
-                Embed.setFooter("П:" + EV.getUser().getIdLong());
+                    Embed.addField("Пользователь", WB.Discord.ToPing(EV.getUser().getIdLong()), true);
+                    Embed.addField("Создал аккаунт", WB.Discord.ToTimestamp(EV.getUser().getTimeCreated()), true);
+                    Embed.addField("Кол-во", (WB.Discord.TotalUsers() + 1) + " → " + WB.Discord.TotalUsers(), true);
 
-                AuditChannel.sendMessageEmbeds(Embed.build()).queue();
+                    if(Kicked || Banned){
+                        Embed.addField("Исполнитель", WB.Discord.ToPing(E.getUserIdLong()), true);
+                        Embed.setFooter("П:" + EV.getUser().getIdLong() + "|И:" + E.getUserIdLong());
+                    }else{
+                        Embed.setFooter("П:" + EV.getUser().getIdLong());
+                    }
+
+                    if(Reason != null){
+                        Embed.addField("Причина", "```" + Reason + "```", false);
+                    }
+
+                    AuditChannel.sendMessageEmbeds(Embed.build()).queue();
+                });
             } catch (Exception e) {
                 throw new Error("Произошла ошибка при добавлении сообщении о том что пользователь вышел с сервера в аудите!", e);
             }
@@ -358,7 +374,7 @@ public class Memory {
                 BotStartTime = System.currentTimeMillis();
 
                 EmbedBuilder Embed = new EmbedBuilder();
-                Embed.setTitle("Бот - Запустился");
+                Embed.setTitle("Бот - Запустился ❤");
 
                 Embed.setColor(WB.Info.ColorGood);
                 Embed.setTimestamp(OffsetDateTime.now());
@@ -384,7 +400,7 @@ public class Memory {
                 String WorkTime = String.format("%d:%02d:%02d:%02d", D, H, M, S);
 
                 EmbedBuilder Embed = new EmbedBuilder();
-                Embed.setTitle("Бот - Закрылся");
+                Embed.setTitle("Бот - Остановлен ☠");
 
                 Embed.setColor(WB.Info.ColorBad);
                 Embed.setTimestamp(OffsetDateTime.now());
@@ -401,7 +417,7 @@ public class Memory {
         public static void UserUpdateNickname(GuildMemberUpdateNicknameEvent EV){
             try{
                 EmbedBuilder Embed = new EmbedBuilder();
-                Embed.setTitle("Никнейм - Изменён");
+                Embed.setTitle("Никнейм - Изменён 🏷️🖊");
 
                 Embed.setColor(WB.Info.ColorNeutral);
                 Embed.setTimestamp(OffsetDateTime.now());
@@ -423,7 +439,7 @@ public class Memory {
         public static void UserUpdateAvatar(GuildMemberUpdateAvatarEvent EV){
             try{
                 EmbedBuilder Embed = new EmbedBuilder();
-                Embed.setTitle("Аватар - Изменён");
+                Embed.setTitle("Аватар - Изменён 🖼🖊");
 
                 Embed.setColor(WB.Info.ColorNeutral);
                 Embed.setTimestamp(OffsetDateTime.now());
@@ -444,7 +460,7 @@ public class Memory {
         public static void UserRoleAdd(GuildMemberRoleAddEvent EV){
             try{
                 EmbedBuilder Embed = new EmbedBuilder();
-                Embed.setTitle("Роль - Добавлена");
+                Embed.setTitle("Роль - Добавлена ➕🎖");
 
                 Embed.setColor(WB.Info.ColorGood);
                 Embed.setTimestamp(OffsetDateTime.now());
@@ -471,13 +487,13 @@ public class Memory {
                     AuditLogEntry E = Logs.get(0);
                     User WhoUpdate = E.getUser();
 
-                    Embed.addField("Изменил", WB.Discord.ToPing(WhoUpdate.getIdLong()), true);
+                    Embed.addField("Исполнитель", WB.Discord.ToPing(WhoUpdate.getIdLong()), true);
 
                     Embed.setFooter(Footer + "|И:" + WhoUpdate.getIdLong());
 
                     AuditChannel.sendMessageEmbeds(Embed.build()).queue();
                 }, e -> {
-                    Embed.addField("Изменил", "**?**", true);
+                    Embed.addField("Исполнитель", "**?**", true);
 
                     Embed.setFooter(Footer);
 
@@ -491,7 +507,7 @@ public class Memory {
         public static void UserRoleRemove(GuildMemberRoleRemoveEvent EV){
             try{
                 EmbedBuilder Embed = new EmbedBuilder();
-                Embed.setTitle("Роль - Убрана");
+                Embed.setTitle("Роль - Убрана ➖🎖");
 
                 Embed.setColor(WB.Info.ColorBad);
                 Embed.setTimestamp(OffsetDateTime.now());
@@ -518,13 +534,13 @@ public class Memory {
                     AuditLogEntry E = Logs.get(0);
                     User WhoUpdate = E.getUser();
 
-                    Embed.addField("Изменил", WB.Discord.ToPing(WhoUpdate.getIdLong()), true);
+                    Embed.addField("Исполнитель", WB.Discord.ToPing(WhoUpdate.getIdLong()), true);
 
                     Embed.setFooter(Footer + "|И:" + WhoUpdate.getIdLong());
 
                     AuditChannel.sendMessageEmbeds(Embed.build()).queue();
                 }, e -> {
-                    Embed.addField("Изменил", "**?**", true);
+                    Embed.addField("Исполнитель", "**?**", true);
 
                     Embed.setFooter(Footer);
 
@@ -532,6 +548,102 @@ public class Memory {
                 });
             } catch (Exception e) {
                 throw new Error("Произошла ошибка при добавлении сообщении о том что у пользователя убрана роль в аудите!", e);
+            }
+        }
+
+        public static void UserMute(GuildMemberUpdateTimeOutEvent EV){
+            try{
+                EmbedBuilder Embed = new EmbedBuilder();
+                Embed.setTitle("Пользователь - Замучен 🔇");
+
+                Embed.setColor(WB.Info.ColorBad);
+                Embed.setTimestamp(OffsetDateTime.now());
+                Embed.setThumbnail(EV.getUser().getAvatarUrl());
+
+                Embed.addField("Пользователь", WB.Discord.ToPing(EV.getUser().getIdLong()), true);
+                Embed.addField("Время", Duration.between(OffsetDateTime.now(), EV.getNewTimeOutEnd().plusSeconds(5)).toMinutes() + " минут", true);
+                Embed.addField("Закончится", WB.Discord.ToTimestamp(EV.getNewTimeOutEnd()), true);
+
+                WB.Discord.Server.retrieveAuditLogs().type(ActionType.MEMBER_UPDATE).limit(1).queue(Logs -> {
+                    AuditLogEntry E = Logs.get(0);
+                    User WhoMade = E.getUser();
+
+                    Embed.addField("Выполнил", WB.Discord.ToPing(WhoMade.getIdLong()), true);
+
+                    Embed.setFooter("П:" + EV.getUser().getIdLong() + "|В:" + WhoMade.getIdLong());
+
+                    AuditChannel.sendMessageEmbeds(Embed.build()).queue();
+                }, e -> {
+                    Embed.addField("Выполнил", "**?**", true);
+
+                    Embed.setFooter("П:" + EV.getUser().getIdLong());
+
+                    AuditChannel.sendMessageEmbeds(Embed.build()).queue();
+                });
+            } catch (Exception e) {
+                throw new Error("Произошла ошибка при добавлении сообщении о том что пользователь был замучен в аудите!", e);
+            }
+        }
+
+        public static void UserUnmute(GuildMemberUpdateTimeOutEvent EV){
+            try{
+                EmbedBuilder Embed = new EmbedBuilder();
+                Embed.setTitle("Пользователь - Размучен 🔊");
+
+                Embed.setColor(WB.Info.ColorGood);
+                Embed.setTimestamp(OffsetDateTime.now());
+                Embed.setThumbnail(EV.getUser().getAvatarUrl());
+
+                Embed.addField("Пользователь", WB.Discord.ToPing(EV.getUser().getIdLong()), true);
+                WB.Discord.Server.retrieveAuditLogs().type(ActionType.MEMBER_UPDATE).limit(1).queue(Logs -> {
+                    AuditLogEntry E = Logs.get(0);
+                    User WhoMade = E.getUser();
+
+                    Embed.addField("Выполнил", WB.Discord.ToPing(WhoMade.getIdLong()), true);
+
+                    Embed.setFooter("П:" + EV.getUser().getIdLong() + "|В:" + WhoMade.getIdLong());
+
+                    AuditChannel.sendMessageEmbeds(Embed.build()).queue();
+                }, e -> {
+                    Embed.addField("Выполнил", "**?**", true);
+
+                    Embed.setFooter("П:" + EV.getUser().getIdLong());
+
+                    AuditChannel.sendMessageEmbeds(Embed.build()).queue();
+                });
+            } catch (Exception e) {
+                throw new Error("Произошла ошибка при добавлении сообщении о том что пользователь был размучен в аудите!", e);
+            }
+        }
+
+        public static void UserUnban(GuildUnbanEvent EV){
+            try{
+                EmbedBuilder Embed = new EmbedBuilder();
+                Embed.setTitle("Пользователь - Разбанен 🔓");
+
+                Embed.setColor(WB.Info.ColorGood);
+                Embed.setTimestamp(OffsetDateTime.now());
+                Embed.setThumbnail(EV.getUser().getAvatarUrl());
+
+                Embed.addField("Пользователь", WB.Discord.ToPing(EV.getUser().getIdLong()), true);
+                WB.Discord.Server.retrieveAuditLogs().type(ActionType.UNBAN).limit(1).queue(Logs -> {
+                    AuditLogEntry E = Logs.get(0);
+                    User WhoUpdate = E.getUser();
+
+                    Embed.addField("Исполнил", WB.Discord.ToPing(WhoUpdate.getIdLong()), true);
+
+                    Embed.setFooter("П:" + EV.getUser().getIdLong() + "|И:" + WhoUpdate.getIdLong());
+
+                    AuditChannel.sendMessageEmbeds(Embed.build()).queue();
+                }, e -> {
+                    Embed.addField("Исполнил", "**?**", true);
+
+                    Embed.setFooter("П:" + EV.getUser().getIdLong());
+
+                    AuditChannel.sendMessageEmbeds(Embed.build()).queue();
+                });
+            } catch (Exception e) {
+                throw new Error("Произошла ошибка при добавлении сообщении о том что пользователь был разбанен в аудите!", e);
             }
         }
     }

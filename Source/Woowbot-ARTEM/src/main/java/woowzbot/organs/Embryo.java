@@ -23,6 +23,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
 public class Embryo {
     public static void GiveBirth(){
         try{
+            Logger.Info("Запуск бота...");
+
             WB.Discord.Bot = JDABuilder.create(WB.Explorer.ReadResource("TOKEN"), GatewayIntent.getIntents(GatewayIntent.ALL_INTENTS))
                     .setChunkingFilter(ChunkingFilter.NONE)
                     .disableCache(CacheFlag.getPrivileged())
@@ -41,6 +43,8 @@ public class Embryo {
 
             Runtime.getRuntime().addShutdownHook(new Thread(Embryo::__LastBreath));
 
+            Logger.Info("Бот запущен!");
+
             WB.Discord.Bot.awaitShutdown();
 
             __LastBreath();
@@ -51,7 +55,7 @@ public class Embryo {
 
     /** Останавливает бота */
     public static void Kill(){
-        Logger.Info("Попытка закрыть бота!");
+        Logger.Info("Попытка остановить бота!");
         if(WB.Discord.Bot != null){
             Memory.Audit.BotStopped();
             WB.Discord.Bot.shutdown();
@@ -69,12 +73,12 @@ public class Embryo {
     public static void __LastBreath(){
         try{
             if(Died){ return; } Died = true;
-            Logger.Info("Закрытие бота...");
+            Logger.Info("Остановка бота...");
 
             try{ Memory.Audit.__Stop(); }catch(Exception e){ Logger.Warn("Произошла ошибка при закрытии аудита!", e); }
             try{ WB.SQL.__Stop(); }catch(Exception e){ Logger.Warn("Произошла ошибка при закрытии SQL!", e); }
 
-            Logger.Info("Закрыт полностью!");
+            Logger.Info("Бот остановлен!");
         } catch (Exception e) {
             throw new Error("Произошла ошибка при последнем дыхании!", e);
         }

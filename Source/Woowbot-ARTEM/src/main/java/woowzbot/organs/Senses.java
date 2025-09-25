@@ -1,11 +1,13 @@
 package woowzbot.organs;
 
+import net.dv8tion.jda.api.events.guild.GuildUnbanEvent;
 import net.dv8tion.jda.api.events.guild.member.GuildMemberJoinEvent;
 import net.dv8tion.jda.api.events.guild.member.GuildMemberRemoveEvent;
 import net.dv8tion.jda.api.events.guild.member.GuildMemberRoleAddEvent;
 import net.dv8tion.jda.api.events.guild.member.GuildMemberRoleRemoveEvent;
 import net.dv8tion.jda.api.events.guild.member.update.GuildMemberUpdateAvatarEvent;
 import net.dv8tion.jda.api.events.guild.member.update.GuildMemberUpdateNicknameEvent;
+import net.dv8tion.jda.api.events.guild.member.update.GuildMemberUpdateTimeOutEvent;
 import net.dv8tion.jda.api.events.guild.voice.GuildVoiceUpdateEvent;
 import net.dv8tion.jda.api.events.message.MessageDeleteEvent;
 import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
@@ -95,5 +97,23 @@ public class Senses extends ListenerAdapter {
         if(NotMyServer(EV.getGuild().getIdLong())){ return; }
 
         Memory.Audit.UserRoleRemove(EV);
+    }
+
+    /** У пользователя обновлён мут */
+    @Override public void onGuildMemberUpdateTimeOut(GuildMemberUpdateTimeOutEvent EV){
+        if(NotMyServer(EV.getGuild().getIdLong())){ return; }
+
+        if(EV.getOldTimeOutEnd() == null && EV.getNewTimeOutEnd() != null){
+            Memory.Audit.UserMute(EV);
+        }else if(EV.getOldTimeOutEnd() != null && EV.getNewTimeOutEnd() == null){
+            Memory.Audit.UserUnmute(EV);
+        }
+    }
+
+    /** Пользователь разбанен */
+    @Override public void onGuildUnban(GuildUnbanEvent EV){
+        if(NotMyServer(EV.getGuild().getIdLong())){ return; }
+
+        Memory.Audit.UserUnban(EV);
     }
 }
