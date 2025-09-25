@@ -1,5 +1,7 @@
 package woowzbot.action;
 
+import net.dv8tion.jda.api.JDA;
+import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.Message;
 import net.dv8tion.jda.api.entities.User;
 import net.dv8tion.jda.api.entities.channel.concrete.TextChannel;
@@ -15,10 +17,20 @@ public class ADiscord {
     /** Максимальная длина сообщения */
     public final int MaxMessageLength = 2000;
 
+    /** Сервер */
+    public Guild Server;
+
+    /** Бот */
+    public JDA Bot;
+
+    public void __Start(){
+        Server = Bot.getGuildById(ServerID);
+    }
+
     /** Получить текстовой канал */
     public TextChannel ChannelText(long ID){
         try{
-            TextChannel C = WB.Bot.getTextChannelById(ID);
+            TextChannel C = Bot.getTextChannelById(ID);
             if(C == null){ throw new Error("Не найден канал!"); }
             return C;
         } catch (Exception e) {
@@ -38,7 +50,7 @@ public class ADiscord {
     /** Получить пользователя */
     public User User(long ID){
         try{
-            return WB.Bot.retrieveUserById(ID).complete();
+            return Bot.retrieveUserById(ID).complete();
         } catch (Exception e) {
             throw new Error("Не получилось получить пользователя по ID [" + ID + "]!", e);
         }

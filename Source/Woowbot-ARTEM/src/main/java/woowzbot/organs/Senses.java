@@ -1,5 +1,6 @@
 package woowzbot.organs;
 
+import net.dv8tion.jda.api.events.guild.voice.GuildVoiceUpdateEvent;
 import net.dv8tion.jda.api.events.message.MessageDeleteEvent;
 import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
 import net.dv8tion.jda.api.events.message.MessageUpdateEvent;
@@ -23,5 +24,16 @@ public class Senses extends ListenerAdapter {
     /** Сообщение было удалено */
     @Override public void onMessageDelete(MessageDeleteEvent EV){
         Memory.Audit.MessageDeleted(EV);
+    }
+
+    /** Изменено содержимое войса */
+    @Override public void onGuildVoiceUpdate(GuildVoiceUpdateEvent EV){
+        if(EV.getChannelJoined() != null){
+            Memory.Audit.VoiceJoin(EV);
+        }
+
+        if(EV.getChannelLeft() != null){
+            Memory.Audit.VoiceLeave(EV);
+        }
     }
 }

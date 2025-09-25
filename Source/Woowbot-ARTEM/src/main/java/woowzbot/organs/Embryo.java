@@ -12,34 +12,35 @@ import woowzbot.WB;
 public class Embryo {
     public static void GiveBirth(){
         try{
-            WB.Bot = JDABuilder.createDefault(WB.Explorer.ReadResource("TOKEN"))
+            WB.Discord.Bot = JDABuilder.createDefault(WB.Explorer.ReadResource("TOKEN"))
                     .enableIntents(GatewayIntent.getIntents(GatewayIntent.ALL_INTENTS))
                     .addEventListeners(new Senses())
                     .build();
+            WB.Discord.Bot.awaitReady();
 
-            WB.Bot.awaitReady();
-
+            WB.Discord.__Start();
             Ears.__Start();
 
             WB.SQL.__Start();
             Memory.Audit.__Start();
 
-            Runtime.getRuntime().addShutdownHook(new Thread(Embryo::LastBreath));
+            Runtime.getRuntime().addShutdownHook(new Thread(Embryo::__LastBreath));
 
-            WB.Bot.awaitShutdown();
+            WB.Discord.Bot.awaitShutdown();
 
-            LastBreath();
+            __LastBreath();
         } catch (Exception e) {
             throw new Error("Произошла ошибка при рождении!", e);
         }
     }
 
+    /** Останавливает бота */
     public static void Kill(){
-        if(WB.Bot != null){ WB.Bot.shutdown(); }
+        if(WB.Discord.Bot != null){ WB.Discord.Bot.shutdown(); }
     }
 
     private static boolean Died = false;
-    public static void LastBreath(){
+    public static void __LastBreath(){
         try{
             if(Died){ return; } Died = true;
 
