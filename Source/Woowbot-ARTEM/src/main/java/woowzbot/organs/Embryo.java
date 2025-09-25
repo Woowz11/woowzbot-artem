@@ -5,6 +5,8 @@ import net.dv8tion.jda.api.events.GenericEvent;
 import net.dv8tion.jda.api.hooks.EventListener;
 import net.dv8tion.jda.api.hooks.IEventManager;
 import net.dv8tion.jda.api.requests.GatewayIntent;
+import net.dv8tion.jda.api.utils.ChunkingFilter;
+import net.dv8tion.jda.api.utils.cache.CacheFlag;
 import woowzbot.Error;
 import woowzbot.Logger;
 import woowzbot.WB;
@@ -21,8 +23,10 @@ import java.util.concurrent.CopyOnWriteArrayList;
 public class Embryo {
     public static void GiveBirth(){
         try{
-            WB.Discord.Bot = JDABuilder.createDefault(WB.Explorer.ReadResource("TOKEN"))
-                    .enableIntents(GatewayIntent.getIntents(GatewayIntent.ALL_INTENTS))
+            WB.Discord.Bot = JDABuilder.create(WB.Explorer.ReadResource("TOKEN"), GatewayIntent.getIntents(GatewayIntent.ALL_INTENTS))
+                    .setChunkingFilter(ChunkingFilter.NONE)
+                    .disableCache(CacheFlag.getPrivileged())
+                    .setLargeThreshold(250)
                     .setEventManager(new CustomEventManager())
                     .addEventListeners(new Senses())
                     .build();

@@ -99,4 +99,9 @@ public class ADiscord {
     public String ToTimestamp(OffsetDateTime Time){
         return "<t:" + Time.toEpochSecond() + ":f>";
     }
+
+    /** Превратить в пинг роли */
+    public String ToRolePing(long ID){
+        return "<@&" + ID + ">";
+    }
 }

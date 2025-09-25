@@ -5,10 +5,15 @@ import net.dv8tion.jda.api.audit.ActionType;
 import net.dv8tion.jda.api.audit.AuditLogEntry;
 import net.dv8tion.jda.api.entities.Message;
 import net.dv8tion.jda.api.entities.MessageEmbed;
+import net.dv8tion.jda.api.entities.Role;
 import net.dv8tion.jda.api.entities.User;
 import net.dv8tion.jda.api.entities.channel.concrete.TextChannel;
 import net.dv8tion.jda.api.events.guild.member.GuildMemberJoinEvent;
 import net.dv8tion.jda.api.events.guild.member.GuildMemberRemoveEvent;
+import net.dv8tion.jda.api.events.guild.member.GuildMemberRoleAddEvent;
+import net.dv8tion.jda.api.events.guild.member.GuildMemberRoleRemoveEvent;
+import net.dv8tion.jda.api.events.guild.member.update.GuildMemberUpdateAvatarEvent;
+import net.dv8tion.jda.api.events.guild.member.update.GuildMemberUpdateNicknameEvent;
 import net.dv8tion.jda.api.events.guild.voice.GuildVoiceUpdateEvent;
 import net.dv8tion.jda.api.events.message.MessageDeleteEvent;
 import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
@@ -72,7 +77,11 @@ public class Memory {
             Message Message = EV.getMessage();
 
             try{
-                if(Message.getChannelIdLong() == AuditChannelID || Message.getAuthor().isBot()){ return; }
+                if(Message.getAuthor().isBot()){ return; }
+                if(Message.getChannelIdLong() == AuditChannelID){
+                    AuditChannel.sendMessage("# НЕ ПИШИ СЮДА УТЫРОК " + WB.Discord.ToPing(EV.getAuthor().getIdLong()) + " ЕБАННЫЙ!").setMessageReference(Message).queue();
+                    return;
+                }
 
                 EmbedBuilder Embed = new EmbedBuilder();
                 Embed.setTitle("Сообщение - Добавлено");
@@ -118,7 +127,7 @@ public class Memory {
         public static void MessageChanged(MessageUpdateEvent EV){
             Message Message = EV.getMessage();
 
-            if(Message.getChannelIdLong() == AuditChannelID || Message.getAuthor().isBot()){ return; }
+            if(Message.getAuthor().isBot() || Message.getChannelIdLong() == AuditChannelID){ return; }
 
             if(Messages.containsKey(Message.getIdLong())){
                 long AuditID = Messages.get(Message.getIdLong());
@@ -139,9 +148,8 @@ public class Memory {
 
                 Embed.setFooter("А:" + Message.getAuthor().getIdLong() + "|К:" + EV.getChannel().getIdLong() + "|С:" + Message.getIdLong());
 
-                AuditChannel.sendMessageEmbeds(Embed.build()).queue(M -> {
-                    Messages.put(Message.getIdLong(), M.getIdLong());
-                });
+                Messages.remove(Message.getIdLong());
+                AuditChannel.sendMessageEmbeds(Embed.build()).queue(M -> Messages.put(Message.getIdLong(), M.getIdLong()));
 
                 if(Message.getContentRaw().length() >= 1024 - 3 * 2){
                     AuditChannel.sendMessage("```" + WB.String.Short(Message.getContentRaw(), WB.Discord.MaxMessageLength - 3 * 2) + "```").queue();
@@ -343,15 +351,22 @@ public class Memory {
             AuditChannel.sendMessage("```" + Exception + "```").queue();
         }
 
+        private static long BotStartTime = 0;
+        private static Message BotStartMessage;
         public static void BotStarted(){
             try{
+                BotStartTime = System.currentTimeMillis();
+
                 EmbedBuilder Embed = new EmbedBuilder();
                 Embed.setTitle("Бот - Запустился");
 
                 Embed.setColor(WB.Info.ColorGood);
                 Embed.setTimestamp(OffsetDateTime.now());
+                Embed.setThumbnail(WB.Discord.Bot.getSelfUser().getAvatarUrl());
 
-                AuditChannel.sendMessageEmbeds(Embed.build()).queue();
+                AuditChannel.sendMessageEmbeds(Embed.build()).queue(M -> {
+                    BotStartMessage = M;
+                });
             } catch (Exception e) {
                 throw new Error("Произошла ошибка при добавлении сообщении о том что бот запустился в аудите!", e);
             }
@@ -359,15 +374,164 @@ public class Memory {
 
         public static void BotStopped(){
             try{
+                long WT = System.currentTimeMillis() - BotStartTime;
+
+                long S = (WT / (1000          )) % 60  ;
+                long M = (WT / (1000 * 60     )) % 60  ;
+                long H = (WT / (1000 * 60 * 60)) % 24  ;
+                long D = (WT / (1000 * 60 * 60   * 24));
+
+                String WorkTime = String.format("%d:%02d:%02d:%02d", D, H, M, S);
+
                 EmbedBuilder Embed = new EmbedBuilder();
                 Embed.setTitle("Бот - Закрылся");
 
                 Embed.setColor(WB.Info.ColorBad);
                 Embed.setTimestamp(OffsetDateTime.now());
+                Embed.setThumbnail(WB.Discord.Bot.getSelfUser().getAvatarUrl());
+
+                Embed.addField("Время работы", WorkTime, true);
+
+                AuditChannel.sendMessageEmbeds(Embed.build()).setMessageReference(BotStartMessage).queue();
+            } catch (Exception e) {
+                throw new Error("Произошла ошибка при добавлении сообщении о том что бот закрылся в аудите!", e);
+            }
+        }
+
+        public static void UserUpdateNickname(GuildMemberUpdateNicknameEvent EV){
+            try{
+                EmbedBuilder Embed = new EmbedBuilder();
+                Embed.setTitle("Никнейм - Изменён");
+
+                Embed.setColor(WB.Info.ColorNeutral);
+                Embed.setTimestamp(OffsetDateTime.now());
+                Embed.setThumbnail(EV.getUser().getAvatarUrl());
+
+                Embed.addField("Пользователь", WB.Discord.ToPing(EV.getUser().getIdLong()), true);
+                String NicknameOld = EV.getOldNickname() == null ? WB.Discord.ToPing(EV.getUser().getIdLong()) : "``" + EV.getOldNickname() + "``";
+                String NicknameNew = EV.getNewNickname() == null ? WB.Discord.ToPing(EV.getUser().getIdLong()) : "``" + EV.getNewNickname() + "``";
+                Embed.addField("Никнейм", NicknameOld + " → " + NicknameNew, true);
+
+                Embed.setFooter("П:" + EV.getUser().getIdLong());
 
                 AuditChannel.sendMessageEmbeds(Embed.build()).queue();
             } catch (Exception e) {
-                throw new Error("Произошла ошибка при добавлении сообщении о том что бот закрылся в аудите!", e);
+                throw new Error("Произошла ошибка при добавлении сообщении о том что пользователь изменил никнейм в аудите!", e);
+            }
+        }
+
+        public static void UserUpdateAvatar(GuildMemberUpdateAvatarEvent EV){
+            try{
+                EmbedBuilder Embed = new EmbedBuilder();
+                Embed.setTitle("Аватар - Изменён");
+
+                Embed.setColor(WB.Info.ColorNeutral);
+                Embed.setTimestamp(OffsetDateTime.now());
+
+                Embed.addField("Пользователь", WB.Discord.ToPing(EV.getUser().getIdLong()), true);
+
+                Embed.setThumbnail(EV.getOldAvatarUrl() == null ? EV.getUser().getAvatarUrl() : EV.getOldAvatarUrl());
+                Embed.setImage(EV.getNewAvatarUrl() == null ? EV.getUser().getAvatarUrl() : EV.getNewAvatarUrl());
+
+                Embed.setFooter("П:" + EV.getUser().getIdLong());
+
+                AuditChannel.sendMessageEmbeds(Embed.build()).queue();
+            } catch (Exception e) {
+                throw new Error("Произошла ошибка при добавлении сообщении о том что пользователь изменил аватарку в аудите!", e);
+            }
+        }
+
+        public static void UserRoleAdd(GuildMemberRoleAddEvent EV){
+            try{
+                EmbedBuilder Embed = new EmbedBuilder();
+                Embed.setTitle("Роль - Добавлена");
+
+                Embed.setColor(WB.Info.ColorGood);
+                Embed.setTimestamp(OffsetDateTime.now());
+                Embed.setThumbnail(EV.getUser().getAvatarUrl());
+
+                String Footer;
+
+                Embed.addField("Пользователь", WB.Discord.ToPing(EV.getUser().getIdLong()), true);
+                List<Role> Roles = EV.getRoles();
+                if(Roles.size() == 1){
+                    Embed.addField("Роль", WB.Discord.ToRolePing(Roles.get(0).getIdLong()), true);
+                    Footer = "П:" + EV.getUser().getIdLong() + "|Р:" + Roles.get(0).getIdLong();
+                }else{
+                    String Result = "";
+                    for(Role R : Roles){
+                        if(!Result.isEmpty()){ Result += " "; }
+                        Result += WB.Discord.ToRolePing(R.getIdLong());
+                    }
+                    Embed.addField("Роль", Result, false);
+                    Footer = "П:" + EV.getUser().getIdLong();
+                }
+
+                WB.Discord.Server.retrieveAuditLogs().type(ActionType.MEMBER_ROLE_UPDATE).limit(1).queue(Logs -> {
+                    AuditLogEntry E = Logs.get(0);
+                    User WhoUpdate = E.getUser();
+
+                    Embed.addField("Изменил", WB.Discord.ToPing(WhoUpdate.getIdLong()), true);
+
+                    Embed.setFooter(Footer + "|И:" + WhoUpdate.getIdLong());
+
+                    AuditChannel.sendMessageEmbeds(Embed.build()).queue();
+                }, e -> {
+                    Embed.addField("Изменил", "**?**", true);
+
+                    Embed.setFooter(Footer);
+
+                    AuditChannel.sendMessageEmbeds(Embed.build()).queue();
+                });
+            } catch (Exception e) {
+                throw new Error("Произошла ошибка при добавлении сообщении о том что пользователю добавлена роль в аудите!", e);
+            }
+        }
+
+        public static void UserRoleRemove(GuildMemberRoleRemoveEvent EV){
+            try{
+                EmbedBuilder Embed = new EmbedBuilder();
+                Embed.setTitle("Роль - Убрана");
+
+                Embed.setColor(WB.Info.ColorBad);
+                Embed.setTimestamp(OffsetDateTime.now());
+                Embed.setThumbnail(EV.getUser().getAvatarUrl());
+
+                String Footer;
+
+                Embed.addField("Пользователь", WB.Discord.ToPing(EV.getUser().getIdLong()), true);
+                List<Role> Roles = EV.getRoles();
+                if(Roles.size() == 1){
+                    Embed.addField("Роль", WB.Discord.ToRolePing(Roles.get(0).getIdLong()), true);
+                    Footer = "П:" + EV.getUser().getIdLong() + "|Р:" + Roles.get(0).getIdLong();
+                }else{
+                    String Result = "";
+                    for(Role R : Roles){
+                        if(!Result.isEmpty()){ Result += " "; }
+                        Result += WB.Discord.ToRolePing(R.getIdLong());
+                    }
+                    Embed.addField("Роль", Result, false);
+                    Footer = "П:" + EV.getUser().getIdLong();
+                }
+
+                WB.Discord.Server.retrieveAuditLogs().type(ActionType.MEMBER_ROLE_UPDATE).limit(1).queue(Logs -> {
+                    AuditLogEntry E = Logs.get(0);
+                    User WhoUpdate = E.getUser();
+
+                    Embed.addField("Изменил", WB.Discord.ToPing(WhoUpdate.getIdLong()), true);
+
+                    Embed.setFooter(Footer + "|И:" + WhoUpdate.getIdLong());
+
+                    AuditChannel.sendMessageEmbeds(Embed.build()).queue();
+                }, e -> {
+                    Embed.addField("Изменил", "**?**", true);
+
+                    Embed.setFooter(Footer);
+
+                    AuditChannel.sendMessageEmbeds(Embed.build()).queue();
+                });
+            } catch (Exception e) {
+                throw new Error("Произошла ошибка при добавлении сообщении о том что у пользователя убрана роль в аудите!", e);
             }
         }
     }

@@ -2,6 +2,10 @@ package woowzbot.organs;
 
 import net.dv8tion.jda.api.events.guild.member.GuildMemberJoinEvent;
 import net.dv8tion.jda.api.events.guild.member.GuildMemberRemoveEvent;
+import net.dv8tion.jda.api.events.guild.member.GuildMemberRoleAddEvent;
+import net.dv8tion.jda.api.events.guild.member.GuildMemberRoleRemoveEvent;
+import net.dv8tion.jda.api.events.guild.member.update.GuildMemberUpdateAvatarEvent;
+import net.dv8tion.jda.api.events.guild.member.update.GuildMemberUpdateNicknameEvent;
 import net.dv8tion.jda.api.events.guild.voice.GuildVoiceUpdateEvent;
 import net.dv8tion.jda.api.events.message.MessageDeleteEvent;
 import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
@@ -63,5 +67,33 @@ public class Senses extends ListenerAdapter {
         if(NotMyServer(EV.getGuild().getIdLong())){ return; }
 
         Memory.Audit.UserLeave(EV);
+    }
+
+    /** Пользователь обновил никнейм */
+    @Override public void onGuildMemberUpdateNickname(GuildMemberUpdateNicknameEvent EV){
+        if(NotMyServer(EV.getGuild().getIdLong())){ return; }
+
+        Memory.Audit.UserUpdateNickname(EV);
+    }
+
+    /** Пользователь обновил аватарку */
+    @Override public void onGuildMemberUpdateAvatar(GuildMemberUpdateAvatarEvent EV){
+        if(NotMyServer(EV.getGuild().getIdLong())){ return; }
+
+        Memory.Audit.UserUpdateAvatar(EV);
+    }
+
+    /** Добавлена роль пользователю */
+    @Override public void onGuildMemberRoleAdd(GuildMemberRoleAddEvent EV){
+        if(NotMyServer(EV.getGuild().getIdLong())){ return; }
+
+        Memory.Audit.UserRoleAdd(EV);
+    }
+
+    /** Убрана роль у пользователя */
+    @Override public void onGuildMemberRoleRemove(GuildMemberRoleRemoveEvent EV){
+        if(NotMyServer(EV.getGuild().getIdLong())){ return; }
+
+        Memory.Audit.UserRoleRemove(EV);
     }
 }
