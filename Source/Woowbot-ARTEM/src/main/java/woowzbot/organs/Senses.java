@@ -15,6 +15,7 @@ import net.dv8tion.jda.api.events.message.MessageUpdateEvent;
 import net.dv8tion.jda.api.hooks.ListenerAdapter;
 import woowzbot.Error;
 import woowzbot.WB;
+import woowzbot.organs.brain.Memory;
 
 /**
  * Отвечает за чувства бота<br>

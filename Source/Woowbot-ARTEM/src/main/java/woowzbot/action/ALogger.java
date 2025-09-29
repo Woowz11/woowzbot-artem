@@ -2,7 +2,7 @@ package woowzbot.action;
 
 import woowzbot.Logger;
 import woowzbot.WB;
-import woowzbot.organs.Memory;
+import woowzbot.organs.brain.Memory;
 
 import java.awt.*;
 import java.io.FileDescriptor;

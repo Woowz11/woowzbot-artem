@@ -11,16 +11,22 @@ import woowzbot.Error;
 import woowzbot.Logger;
 import woowzbot.WB;
 import woowzbot.action.ALogger;
+import woowzbot.organs.brain.LimbicSystem;
+import woowzbot.organs.brain.Memory;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Отвечает за рождение бота<br>
  * <b>Запуск бота</b>
  */
 public class Embryo {
+    private static ScheduledExecutorService Heart_ = Executors.newSingleThreadScheduledExecutor();
     public static void GiveBirth(){
         try{
             Logger.Info("Запуск бота...");
@@ -41,9 +47,17 @@ public class Embryo {
             WB.SQL.__Start();
             Memory.Audit.__Start();
 
+            LimbicSystem.__Start();
+
             Runtime.getRuntime().addShutdownHook(new Thread(Embryo::__LastBreath));
 
             Logger.Info("Бот запущен!");
+
+            Heart_.scheduleAtFixedRate(() -> {
+                if(WB.Discord.Bot != null && WB.Discord.Bot.getStatus().isInit()){
+                    Heart.Tick();
+                }
+            }, 0, 5, TimeUnit.SECONDS);
 
             WB.Discord.Bot.awaitShutdown();
 
@@ -59,6 +73,7 @@ public class Embryo {
         if(WB.Discord.Bot != null){
             Memory.Audit.BotStopped();
             WB.Discord.Bot.shutdown();
+            WB.Discord.Bot = null;
         }
     }
 
@@ -74,6 +89,8 @@ public class Embryo {
         try{
             if(Died){ return; } Died = true;
             Logger.Info("Остановка бота...");
+
+            if(Heart_ != null){ Heart_.shutdownNow(); Heart_ = null; }
 
             try{ Memory.Audit.__Stop(); }catch(Exception e){ Logger.Warn("Произошла ошибка при закрытии аудита!", e); }
             try{ WB.SQL.__Stop(); }catch(Exception e){ Logger.Warn("Произошла ошибка при закрытии SQL!", e); }

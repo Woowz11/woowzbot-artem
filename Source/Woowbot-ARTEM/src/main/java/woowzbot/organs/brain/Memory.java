@@ -1,4 +1,4 @@
-package woowzbot.organs;
+package woowzbot.organs.brain;
 
 import net.dv8tion.jda.api.EmbedBuilder;
 import net.dv8tion.jda.api.audit.ActionType;
@@ -99,7 +99,7 @@ public class Memory {
                     Embed.addField("Содержимое", Message.getContentRaw().isEmpty() ? "**Нет текстового содержимого**" : WB.Discord.ForEmbed(Message.getContentRaw()), false);
                 }
 
-                Embed.setFooter("А:" + Message.getAuthor().getIdLong() + "|К:" + Message.getChannelIdLong() + "|С:" + Message.getIdLong());
+                Embed.setFooter("П:" + Message.getAuthor().getIdLong() + "|К:" + Message.getChannelIdLong() + "|С:" + Message.getIdLong());
 
                 if(!Message.getStickers().isEmpty()){
                     AuditChannel.sendMessageEmbeds(Embed.build()).setStickers(Message.getStickers()).queue(M -> {
@@ -150,7 +150,7 @@ public class Memory {
                     Embed.addField("Содержимое", Message.getContentRaw().isEmpty() ? "**Нет текстового содержимого**" : WB.Discord.ForEmbed(Message.getContentRaw()), false);
                 }
 
-                Embed.setFooter("А:" + Message.getAuthor().getIdLong() + "|К:" + EV.getChannel().getIdLong() + "|С:" + Message.getIdLong());
+                Embed.setFooter("П:" + Message.getAuthor().getIdLong() + "|К:" + EV.getChannel().getIdLong() + "|С:" + Message.getIdLong());
 
                 Messages.remove(Message.getIdLong());
                 AuditChannel.sendMessageEmbeds(Embed.build()).queue(M -> Messages.put(Message.getIdLong(), M.getIdLong()));
